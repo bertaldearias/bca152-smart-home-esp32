@@ -8,6 +8,7 @@
 #include "pir.h"
 #include "ldr.h"
 #include "servo.h"
+#include "wifi.h"
 
 static const char *TAG = "main";
 
@@ -32,6 +33,13 @@ void app_main(void)
     vTaskDelay(pdMS_TO_TICKS(1500));
     servo_lock();
 #endif
+
+    ESP_ERROR_CHECK(wifi_init());
+    if (wifi_wait_connected(15000)) {
+        ESP_LOGI(TAG, "Wi-Fi connected (RSSI %d dBm)", wifi_get_rssi());
+    } else {
+        ESP_LOGW(TAG, "Wi-Fi not connected yet, will keep retrying in background");
+    }
 
     while (1) {
         dht11_data_t d;
@@ -61,6 +69,9 @@ void app_main(void)
             ESP_LOGW(TAG, "[%s] LDR read failed: %s",
                      NODE_ROOM, esp_err_to_name(ldr_err));
         }
+
+        ESP_LOGI(TAG, "[%s] Wi-Fi: %s", NODE_ROOM,
+                 wifi_is_connected() ? "connected" : "disconnected");
 
         vTaskDelay(pdMS_TO_TICKS(SENSOR_PERIOD_MS));
     }
