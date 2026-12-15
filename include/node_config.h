@@ -3,18 +3,27 @@
 /* ============================================================
  * node_config.h
  * Per-node configuration for the Smart Home ESP32 project.
- * Change ONLY the "PER-BOARD SETTINGS" section before flashing
- * each board.
+ * The room is selected by the PlatformIO environment
+ * (see platformio.ini): kitchen, bathroom, bedroom, livingroom.
  * ============================================================ */
 
-/* ---------------- PER-BOARD SETTINGS ---------------- */
+/* ---------------- ROOM SELECTION (from platformio.ini) ---------------- */
 
-/* Room / device identifier (must be unique per board):
- *   "kitchen", "bathroom", "bedroom", "livingroom" */
-#define NODE_ROOM        "livingroom"
-
-/* 1 only for the living-room board (servo / door lock), else 0 */
-#define NODE_HAS_SERVO   1
+#if defined(ROOM_KITCHEN)
+    #define NODE_ROOM        "kitchen"
+    #define NODE_HAS_SERVO   0
+#elif defined(ROOM_BATHROOM)
+    #define NODE_ROOM        "bathroom"
+    #define NODE_HAS_SERVO   0
+#elif defined(ROOM_BEDROOM)
+    #define NODE_ROOM        "bedroom"
+    #define NODE_HAS_SERVO   0
+#elif defined(ROOM_LIVINGROOM)
+    #define NODE_ROOM        "livingroom"
+    #define NODE_HAS_SERVO   1
+#else
+    #error "No room selected. Build with -e kitchen / bathroom / bedroom / livingroom"
+#endif
 
 /* Sensor model used for temperature/humidity:
  *   1 = DHT11, 2 = DHT22 */
