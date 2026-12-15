@@ -5,7 +5,8 @@
 
 /* One complete sensor sample passed from SensorTask to its consumers. */
 typedef struct {
-    uint32_t uptime_ms;     /* time since boot (real timestamps come later via SNTP) */
+    int64_t  epoch_s;       /* Unix time (UTC) in seconds, 0 = clock not synced yet */
+    uint32_t uptime_ms;     /* time since boot */
 
     bool  dht_valid;        /* false = rejected read, temperature/humidity are NOT valid */
     float temperature;      /* degrees C */

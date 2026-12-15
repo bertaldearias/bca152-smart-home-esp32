@@ -9,6 +9,7 @@
 #include "dht11.h"
 #include "pir.h"
 #include "ldr.h"
+#include "time_sync.h"
 
 #define SENSOR_TASK_STACK  4096
 #define SENSOR_TASK_PRIO   2
@@ -26,6 +27,7 @@ static void sensor_task(void *arg)
 
     for (;;) {
         sensor_data_t s = {0};
+        s.epoch_s = time_sync_epoch();
         s.uptime_ms = (uint32_t)(esp_timer_get_time() / 1000);
 
         /* DHT11 */
