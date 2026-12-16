@@ -13,7 +13,7 @@
 #include "time_sync.h"
 #include "sensor_data.h"
 #include "sensor_task.h"
-#include "influx.h"
+#include "net_task.h"
 
 #define SENSOR_QUEUE_LENGTH  10
 
@@ -55,34 +55,15 @@ void app_main(void)
         ESP_LOGW(TAG, "Time not synced yet, samples will have no timestamp until it is");
     }
 
-    /* Queue: SensorTask (producer) -> consumer */
+    /* Queue: SensorTask (producer) -> NetTask (consumer) */
     QueueHandle_t sensor_queue = xQueueCreate(SENSOR_QUEUE_LENGTH, sizeof(sensor_data_t));
     if (sensor_queue == NULL) {
         ESP_LOGE(TAG, "Failed to create sensor queue");
         return;
     }
 
+    ESP_ERROR_CHECK(net_task_start(sensor_queue));
     ESP_ERROR_CHECK(sensor_task_start(sensor_queue));
 
-    /* TEMPORARY consumer: print every sample and send it to InfluxDB.
-     * This will be replaced by a separate NetTask. */
-    for (;;) {
-        sensor_data_t s;
-        if (xQueueReceive(sensor_queue, &s, portMAX_DELAY) == pdTRUE) {
-            if (s.dht_valid) {
-                ESP_LOGI(TAG, "[%s] Temp: %.1f C | Hum: %.1f %% | Motion: %s | Light: %d %%",
-                         NODE_ROOM, s.temperature, s.humidity,
-                         s.motion ? "DETECTED" : "none", s.light_pct);
-            } else {
-                ESP_LOGW(TAG, "[%s] Temp/Hum: INVALID | Motion: %s | Light: %d %%",
-                         NODE_ROOM, s.motion ? "DETECTED" : "none", s.light_pct);
-            }
-
-            if (wifi_is_connected()) {
-                influx_write_sample(&s, wifi_get_rssi());
-            } else {
-                ESP_LOGW(TAG, "[%s] Wi-Fi down, sample not sent", NODE_ROOM);
-            }
-        }
-    }
+    ESP_LOGI(TAG, "All tasks running");
 }
