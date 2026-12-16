@@ -14,6 +14,8 @@
 #include "sensor_data.h"
 #include "sensor_task.h"
 #include "net_task.h"
+#include "door_task.h"
+#include "mqtt_door.h"
 
 #define SENSOR_QUEUE_LENGTH  10
 
@@ -30,16 +32,6 @@ void app_main(void)
     ESP_ERROR_CHECK(dht11_init());
     ESP_ERROR_CHECK(pir_init());
     ESP_ERROR_CHECK(ldr_init());
-
-#if NODE_HAS_SERVO
-    ESP_ERROR_CHECK(servo_init());
-
-    /* Temporary startup self-test: unlock, wait, lock again */
-    vTaskDelay(pdMS_TO_TICKS(1000));
-    servo_unlock();
-    vTaskDelay(pdMS_TO_TICKS(1500));
-    servo_lock();
-#endif
 
     ESP_ERROR_CHECK(wifi_init());
     if (wifi_wait_connected(15000)) {
@@ -64,6 +56,13 @@ void app_main(void)
 
     ESP_ERROR_CHECK(net_task_start(sensor_queue));
     ESP_ERROR_CHECK(sensor_task_start(sensor_queue));
+
+#if NODE_HAS_SERVO
+    /* Living room only: servo (door lock) + MQTT remote control */
+    ESP_ERROR_CHECK(servo_init());
+    ESP_ERROR_CHECK(door_task_start());
+    ESP_ERROR_CHECK(mqtt_door_start());
+#endif
 
     ESP_LOGI(TAG, "All tasks running");
 }

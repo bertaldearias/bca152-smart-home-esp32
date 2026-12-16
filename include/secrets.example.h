@@ -13,3 +13,8 @@
 #define INFLUX_ORG       "your-org"
 #define INFLUX_BUCKET    "your-bucket"
 #define INFLUX_TOKEN     "YOUR_WRITE_ONLY_TOKEN"
+
+/* MQTT broker (e.g. Mosquitto on the same PC) */
+#define MQTT_BROKER_URI  "mqtt://192.168.137.1:1883"
+#define MQTT_USERNAME    "YOUR_MQTT_USERNAME"
+#define MQTT_PASSWORD    "YOUR_MQTT_PASSWORD"

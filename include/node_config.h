@@ -39,3 +39,11 @@
 /* ---------------- TIMING ---------------- */
 
 #define SENSOR_PERIOD_MS 2000 /* DHT11 needs >= 1-2 s between reads */
+
+/* ---------------- DOOR CONTROL (living room) ---------------- */
+
+/* Project-specific MQTT topic. Payloads: "UNLOCK" or "LOCK". */
+#define MQTT_TOPIC_DOOR_CMD  "bca152/p3/smarthome/livingroom/door/cmd"
+
+/* How long the door stays unlocked before it locks again automatically */
+#define DOOR_UNLOCK_MS       5000
