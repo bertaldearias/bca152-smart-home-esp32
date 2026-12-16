@@ -13,6 +13,7 @@
 #include "time_sync.h"
 #include "sensor_data.h"
 #include "sensor_task.h"
+#include "influx.h"
 
 #define SENSOR_QUEUE_LENGTH  10
 
@@ -63,33 +64,25 @@ void app_main(void)
 
     ESP_ERROR_CHECK(sensor_task_start(sensor_queue));
 
-    /* TEMPORARY consumer: print every sample.
-     * This will be replaced by the network (InfluxDB) task later. */
+    /* TEMPORARY consumer: print every sample and send it to InfluxDB.
+     * This will be replaced by a separate NetTask. */
     for (;;) {
         sensor_data_t s;
         if (xQueueReceive(sensor_queue, &s, portMAX_DELAY) == pdTRUE) {
-            ESP_LOGI(TAG, "[%s] epoch=%lld uptime=%lu ms",
-                     NODE_ROOM, (long long)s.epoch_s, (unsigned long)s.uptime_ms);
-
             if (s.dht_valid) {
-                ESP_LOGI(TAG, "[%s] Temp: %.1f C | Hum: %.1f %%",
-                         NODE_ROOM, s.temperature, s.humidity);
+                ESP_LOGI(TAG, "[%s] Temp: %.1f C | Hum: %.1f %% | Motion: %s | Light: %d %%",
+                         NODE_ROOM, s.temperature, s.humidity,
+                         s.motion ? "DETECTED" : "none", s.light_pct);
             } else {
-                ESP_LOGW(TAG, "[%s] Temp/Hum: INVALID (rejected read)", NODE_ROOM);
+                ESP_LOGW(TAG, "[%s] Temp/Hum: INVALID | Motion: %s | Light: %d %%",
+                         NODE_ROOM, s.motion ? "DETECTED" : "none", s.light_pct);
             }
 
-            ESP_LOGI(TAG, "[%s] Motion: %s", NODE_ROOM,
-                     s.motion ? "DETECTED" : "none");
-
-            if (s.light_valid) {
-                ESP_LOGI(TAG, "[%s] Light: %d %% (raw %d)",
-                         NODE_ROOM, s.light_pct, s.light_raw);
+            if (wifi_is_connected()) {
+                influx_write_sample(&s, wifi_get_rssi());
             } else {
-                ESP_LOGW(TAG, "[%s] Light: INVALID", NODE_ROOM);
+                ESP_LOGW(TAG, "[%s] Wi-Fi down, sample not sent", NODE_ROOM);
             }
-
-            ESP_LOGI(TAG, "[%s] Wi-Fi: %s", NODE_ROOM,
-                     wifi_is_connected() ? "connected" : "disconnected");
         }
     }
 }
